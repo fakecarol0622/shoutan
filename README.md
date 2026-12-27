@@ -175,6 +175,16 @@ godot --path . res://tools/harness.tscn
 godot --headless --path . --export-release "Web" build/web/index.html
 ```
 
+**已发布**：<https://fakecarol0622.github.io/shoutan/>。仓库 `main` 分支是工程源码，`gh-pages` 分支只放 `build/web` 的产物。更新网页版的流程：
+
+```powershell
+godot --headless --path . --export-release "Web" build/web/index.html
+git worktree add .pages gh-pages          # 第一次需要
+Copy-Item build\web\* .pages -Recurse -Force
+cd .pages; git add -A; git commit -m "web build"; git push; cd ..
+git worktree remove .pages
+```
+
 导出到 `build/web/`（已在 `.gitignore` 里，`build/.gdignore` 让 Godot 不扫描它）：
 
 | 文件 | 大小 | 说明 |
