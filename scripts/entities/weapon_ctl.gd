@@ -167,18 +167,28 @@ func _fire(w: Dictionary, def: Dictionary, rmod: float) -> bool:
 			return true
 		"lob":
 			var reach: float = def.range[t - 1] * rmod
-			var target = main.nearest_enemy(ppos, reach)
+			var blast: float = def.blast[t - 1] * rmod
+			var target = main.best_bomb_target(ppos, reach, 0.42, blast)
 			if target == null:
 				return false
 			var to_t: Vector2 = target.position - ppos
-			var flight := 0.42
+			var dist: float = to_t.length()
+			# 近的扔得快、远的抛得慢，别让贴脸的怪还要等半个世纪
+			var flight: float = clampf(dist / 380.0, 0.22, 0.5)
+			var dir: Vector2 = to_t.normalized() if dist > 0.01 else Vector2.RIGHT
+			var origin: Vector2 = ppos + dir * 6.0
 			main.spawn_projectile({
-				"kind": "lob", "tex": def.proj, "pos": ppos + to_t.normalized() * 6.0,
-				"vel": to_t / flight, "dmg": def.dmg[t - 1], "pierce": 0,
-				"life": flight, "radius": 5.0,
-				"lob_blast": def.blast[t - 1], "lob_kb": float(def.kb), "lob_total": flight,
+				"kind": "lob", "tex": def.proj, "pos": origin,
+				"dmg": def.dmg[t - 1], "pierce": 0,
+				"life": flight + 0.5, "radius": 5.0,
+				"lob_origin": origin, "lob_aim": target.aim_pos(flight), "lob_target": target,
+				"lob_blast": blast, "lob_kb": float(def.kb), "lob_total": flight,
+				"lob_arc": clampf(8.0 + dist * 0.05, 9.0, 18.0),
 			})
+			# 落点预警圈：圈涨到爆炸半径的时候正好炸
+			main.fx.ring(target.aim_pos(flight), blast, Color(1.0, 0.68, 0.32, 0.55), flight)
 			Audio.play(def.sfx, rng.randf_range(0.94, 1.08))
+			player.tiny_lunge(dir)
 			return true
 		"cone":
 			var reach: float = def.range[t - 1] * rmod

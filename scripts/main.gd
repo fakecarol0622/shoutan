@@ -596,6 +596,28 @@ func nearest_enemy(pos: Vector2, max_range: float, exclude = null):
 			best = e
 	return best
 
+# 抛投类（鞭炮）挑目标：谁落地时能罩住的怪最多就炸谁，并列时挑离得近的
+func best_bomb_target(pos: Vector2, max_range: float, flight: float, blast: float):
+	var best = null
+	var best_score := -1.0
+	for e in enemies:
+		if not is_instance_valid(e) or e.dead:
+			continue
+		var aim: Vector2 = e.aim_pos(flight)
+		if e.position.distance_to(pos) > max_range and aim.distance_to(pos) > max_range:
+			continue
+		var covered := 0.0
+		for o in enemies:
+			if not is_instance_valid(o) or o.dead:
+				continue
+			if o.aim_pos(flight).distance_to(aim) <= blast + o.radius:
+				covered += 1.0
+		var score: float = covered - 0.4 * aim.distance_to(pos) / maxf(max_range, 1.0)
+		if score > best_score:
+			best_score = score
+			best = e
+	return best
+
 func enemies_in_arc(pos: Vector2, dir: Vector2, reach: float, half_angle: float) -> Array:
 	var out: Array = []
 	for e in enemies:

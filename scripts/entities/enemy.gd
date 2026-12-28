@@ -23,6 +23,7 @@ var state_t := 0.0
 var attack_cd := 0.0
 var shoot_cd := 0.0
 var kb := Vector2.ZERO
+var vel_est := Vector2.ZERO
 var slow_t := 0.0
 var stun_t := 0.0
 var flash_t := 0.0
@@ -107,12 +108,15 @@ func setup(main_, kind_: String, wave: int, is_elite: bool, pos: Vector2) -> voi
 func _physics_process(delta: float) -> void:
 	if dead or main == null:
 		return
+	var prev_pos: Vector2 = position
 	_t += delta
 	flash_t = maxf(flash_t - delta, 0.0)
 	if stun_t > 0.0:
 		stun_t -= delta
+		var stun_prev: Vector2 = position
 		position += kb * delta
 		kb = kb.move_toward(Vector2.ZERO, 760.0 * delta)
+		_track_vel(stun_prev, delta)
 		_update_visual(delta, false)
 		return
 	if slow_t > 0.0:
@@ -152,6 +156,7 @@ func _physics_process(delta: float) -> void:
 	position += (move * spd + kb) * delta
 	position.x = clampf(position.x, -24.0, 664.0)
 	position.y = clampf(position.y, -24.0, 384.0)
+	_track_vel(prev_pos, delta)
 	kb = kb.move_toward(Vector2.ZERO, 760.0 * delta)
 
 	if not boss and behavior in ["chase", "hop", "weave", "tank"]:
@@ -159,6 +164,14 @@ func _physics_process(delta: float) -> void:
 			attack_cd = 0.7
 			pl.take_damage(damage, position)
 	_update_visual(delta, move.length() > 0.15)
+
+func _track_vel(prev_pos: Vector2, delta: float) -> void:
+	vel_est = vel_est.lerp((position - prev_pos) / maxf(delta, 0.0001), 0.35)
+
+# 预判 t 秒后的位置，给抛投类武器算落点用
+func aim_pos(t: float) -> Vector2:
+	var p: Vector2 = position + vel_est * t
+	return Vector2(clampf(p.x, 14.0, 626.0), clampf(p.y, 32.0, 346.0))
 
 func _update_visual(delta: float, moving: bool) -> void:
 	_anim_t += delta * (3.2 if moving else 1.6)

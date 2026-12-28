@@ -26,6 +26,10 @@ var lob_blast := 0.0
 var lob_kb := 100.0
 var lob_t := 0.0
 var lob_total := 0.42
+var lob_origin := Vector2.ZERO
+var lob_aim := Vector2.ZERO
+var lob_target = null
+var lob_arc := 12.0
 var sprite: Sprite2D
 
 func setup(main_, cfg: Dictionary) -> void:
@@ -49,6 +53,10 @@ func setup(main_, cfg: Dictionary) -> void:
 	lob_blast = cfg.get("lob_blast", 0.0)
 	lob_kb = cfg.get("lob_kb", 100.0)
 	lob_total = cfg.get("lob_total", 0.42)
+	lob_origin = cfg.get("lob_origin", cfg.get("pos", Vector2.ZERO))
+	lob_aim = cfg.get("lob_aim", lob_origin)
+	lob_target = cfg.get("lob_target", null)
+	lob_arc = cfg.get("lob_arc", 12.0)
 	position = cfg.get("pos", Vector2.ZERO)
 	z_index = 6
 	sprite = Sprite2D.new()
@@ -72,12 +80,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if kind == "lob":
+		# 飞行途中一直按目标的预判落点修正，落点最后收在怪身上（不追着死掉的目标）
 		lob_t += delta
-		position += vel * delta
-		life -= delta
-		sprite.position.y = -sin(clampf(lob_t / lob_total, 0.0, 1.0) * PI) * 12.0
+		if lob_target != null and is_instance_valid(lob_target) and not lob_target.dead:
+			lob_aim = lob_target.aim_pos(maxf(lob_total - lob_t, 0.0))
+		var u: float = clampf(lob_t / lob_total, 0.0, 1.0)
+		position = lob_origin.lerp(lob_aim, u)
+		sprite.position.y = -sin(u * PI) * lob_arc
 		sprite.rotation += delta * 9.0
-		if life <= 0.0:
+		if lob_t >= lob_total:
+			position = lob_aim
 			main.explode_at(position, lob_blast, dmg, lob_kb)
 			queue_free()
 		return
